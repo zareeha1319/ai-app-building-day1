@@ -5,111 +5,215 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Coffee Catch Game</title>
+
 <style>
 body {
-  text-align: center;
+  margin: 0;
   font-family: Arial, sans-serif;
   background: #fff0dc;
+  text-align: center;
   color: #493326;
 }
-h1 { color: #713f22; }
+
+h1 {
+  margin: 18px 0 5px;
+}
+
 #game {
-  width: 320px;
-  height: 400px;
-  margin: 20px auto;
-  background: #f5d5ad;
-  border: 3px solid #713f22;
   position: relative;
+  width: min(92vw, 420px);
+  height: 500px;
+  margin: 15px auto;
+  background: #f8d9ad;
+  border: 4px solid #70452c;
+  border-radius: 14px;
   overflow: hidden;
 }
+
 #player {
   position: absolute;
-  bottom: 10px;
-  left: 130px;
-  font-size: 40px;
+  bottom: 15px;
+  left: 175px;
+  font-size: 42px;
 }
-#coffee {
+
+.coffee {
   position: absolute;
-  top: 0;
-  left: 140px;
-  font-size: 32px;
+  font-size: 30px;
 }
+
+#score {
+  font-weight: bold;
+  font-size: 20px;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 25px;
+  margin: 12px;
+}
+
 button {
-  padding: 10px 20px;
-  background: #713f22;
+  border: 0;
+  border-radius: 12px;
+  background: #70452c;
   color: white;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
+  padding: 15px 25px;
+  font-size: 19px;
+  touch-action: none;
+}
+
+#message {
+  min-height: 24px;
 }
 </style>
 </head>
+
 <body>
 
-<h1>☕ Coffee Catch!</h1>
-<p>Catch the falling coffee using your basket!</p>
-<p>Score: <span id="score">0</span></p>
+<h1>☕ Coffee Catch</h1>
+<p>Catch the falling coffee cups!</p>
+
+<p id="score">Score: 0</p>
 
 <div id="game">
-  <div id="coffee">☕</div>
   <div id="player">🧺</div>
 </div>
 
-<button onclick="startGame()">Start Game</button>
-<p>Use the LEFT and RIGHT arrow keys to move.</p>
+<div class="controls">
+  <button id="left">⬅ LEFT</button>
+  <button id="right">RIGHT ➡</button>
+</div>
+
+<p id="message">Use the buttons or arrow keys to move.</p>
+
+<button onclick="restartGame()">Restart Game</button>
 
 <script>
-let player = document.getElementById("player");
-let coffee = document.getElementById("coffee");
-let scoreDisplay = document.getElementById("score");
-let score = 0;
-let x = 130;
-let y = 0;
-let playing = false;
-let timer;
+const game = document.getElementById("game");
+const player = document.getElementById("player");
+const scoreText = document.getElementById("score");
+const message = document.getElementById("message");
 
-document.addEventListener("keydown", function(e) {
-  if (e.key === "ArrowLeft") x = Math.max(0, x - 20);
-  if (e.key === "ArrowRight") x = Math.min(260, x + 20);
-  player.style.left = x + "px";
+let playerX = 175;
+let score = 0;
+let items = [];
+let running = true;
+let keys = { left: false, right: false };
+let lastDrop = 0;
+
+function movePlayer() {
+  if (!running) return;
+
+  if (keys.left) playerX -= 5;
+  if (keys.right) playerX += 5;
+
+  playerX = Math.max(0, Math.min(game.clientWidth - 48, playerX));
+  player.style.left = playerX + "px";
+}
+
+function setControl(direction, pressed) {
+  keys[direction] = pressed;
+}
+
+document.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft") keys.left = true;
+  if (e.key === "ArrowRight") keys.right = true;
 });
 
-function startGame() {
-  clearInterval(timer);
-  score = 0;
-  y = 0;
-  x = 130;
-  playing = true;
-  scoreDisplay.textContent = score;
-  player.style.left = x + "px";
-  coffee.style.top = "0px";
+document.addEventListener("keyup", e => {
+  if (e.key === "ArrowLeft") keys.left = false;
+  if (e.key === "ArrowRight") keys.right = false;
+});
 
-  timer = setInterval(function() {
-    y += 5;
-    coffee.style.top = y + "px";
+function addButtonControl(id, direction) {
+  const button = document.getElementById(id);
 
-    let coffeeX = parseInt(coffee.style.left) || 140;
+  button.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    setControl(direction, true);
+  });
 
-    if (y >= 335 && coffeeX >= x - 25 && coffeeX <= x + 45) {
+  ["pointerup", "pointerleave", "pointercancel"].forEach(eventName => {
+    button.addEventListener(eventName, () => {
+      setControl(direction, false);
+    });
+  });
+}
+
+addButtonControl("left", "left");
+addButtonControl("right", "right");
+
+function createCoffee() {
+  const item = document.createElement("div");
+  item.className = "coffee";
+  item.textContent = "☕";
+  item.style.left =
+    Math.random() * (game.clientWidth - 35) + "px";
+  item.style.top = "-35px";
+
+  game.appendChild(item);
+  items.push(item);
+}
+
+function gameLoop(timestamp) {
+  if (!running) return;
+
+  movePlayer();
+
+  if (timestamp - lastDrop > 1000) {
+    createCoffee();
+    lastDrop = timestamp;
+  }
+
+  items.forEach((item, index) => {
+    let y = parseFloat(item.style.top) + 3;
+    item.style.top = y + "px";
+
+    const x = parseFloat(item.style.left);
+
+    if (y > 425 && y < 475 &&
+        x + 25 > playerX && x < playerX + 48) {
+      item.remove();
+      items.splice(index, 1);
       score++;
-      scoreDisplay.textContent = score;
-      resetCoffee();
+      scoreText.textContent = "Score: " + score;
+      return;
     }
 
-    if (y > 400) {
-      clearInterval(timer);
-      playing = false;
-      alert("Game over! Your score: " + score);
+    if (y > game.clientHeight) {
+      item.remove();
+      items.splice(index, 1);
     }
-  }, 80);
+  });
+
+  requestAnimationFrame(gameLoop);
 }
 
-function resetCoffee() {
-  y = 0;
-  coffee.style.left = Math.floor(Math.random() * 280) + "px";
-  coffee.style.top = "0px";
+function restartGame() {
+  items.forEach(item => item.remove());
+  items = [];
+  score = 0;
+  playerX = (game.clientWidth - 48) / 2;
+
+  player.style.left = playerX + "px";
+  scoreText.textContent = "Score: 0";
+  message.textContent = "Game restarted! Catch the coffee!";
+
+  keys = { left: false, right: false };
+  running = true;
+  lastDrop = 0;
+
+  requestAnimationFrame(gameLoop);
 }
+
+playerX = (game.clientWidth - 48) / 2;
+player.style.left = playerX + "px";
+
+requestAnimationFrame(gameLoop);
 </script>
 
 </body>
 </html>
+
