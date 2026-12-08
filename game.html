@@ -1,0 +1,115 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coffee Catch Game</title>
+<style>
+body {
+  text-align: center;
+  font-family: Arial, sans-serif;
+  background: #fff0dc;
+  color: #493326;
+}
+h1 { color: #713f22; }
+#game {
+  width: 320px;
+  height: 400px;
+  margin: 20px auto;
+  background: #f5d5ad;
+  border: 3px solid #713f22;
+  position: relative;
+  overflow: hidden;
+}
+#player {
+  position: absolute;
+  bottom: 10px;
+  left: 130px;
+  font-size: 40px;
+}
+#coffee {
+  position: absolute;
+  top: 0;
+  left: 140px;
+  font-size: 32px;
+}
+button {
+  padding: 10px 20px;
+  background: #713f22;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<h1>☕ Coffee Catch!</h1>
+<p>Catch the falling coffee using your basket!</p>
+<p>Score: <span id="score">0</span></p>
+
+<div id="game">
+  <div id="coffee">☕</div>
+  <div id="player">🧺</div>
+</div>
+
+<button onclick="startGame()">Start Game</button>
+<p>Use the LEFT and RIGHT arrow keys to move.</p>
+
+<script>
+let player = document.getElementById("player");
+let coffee = document.getElementById("coffee");
+let scoreDisplay = document.getElementById("score");
+let score = 0;
+let x = 130;
+let y = 0;
+let playing = false;
+let timer;
+
+document.addEventListener("keydown", function(e) {
+  if (e.key === "ArrowLeft") x = Math.max(0, x - 20);
+  if (e.key === "ArrowRight") x = Math.min(260, x + 20);
+  player.style.left = x + "px";
+});
+
+function startGame() {
+  clearInterval(timer);
+  score = 0;
+  y = 0;
+  x = 130;
+  playing = true;
+  scoreDisplay.textContent = score;
+  player.style.left = x + "px";
+  coffee.style.top = "0px";
+
+  timer = setInterval(function() {
+    y += 5;
+    coffee.style.top = y + "px";
+
+    let coffeeX = parseInt(coffee.style.left) || 140;
+
+    if (y >= 335 && coffeeX >= x - 25 && coffeeX <= x + 45) {
+      score++;
+      scoreDisplay.textContent = score;
+      resetCoffee();
+    }
+
+    if (y > 400) {
+      clearInterval(timer);
+      playing = false;
+      alert("Game over! Your score: " + score);
+    }
+  }, 80);
+}
+
+function resetCoffee() {
+  y = 0;
+  coffee.style.left = Math.floor(Math.random() * 280) + "px";
+  coffee.style.top = "0px";
+}
+</script>
+
+</body>
+</html>
